@@ -34,3 +34,4 @@ jobs:
       - name: Run smoke queries
         run: |
           python scripts/smoke_queries.py
+          python scripts/smoke_production_batches.py
