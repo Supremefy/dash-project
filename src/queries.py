@@ -84,6 +84,137 @@ def get_inventory_batch_options() -> list[dict[str, object]]:
     )
 
 
+def get_production_batches() -> list[dict[str, object]]:
+    return fetch_all(
+        """
+        SELECT
+            production_batches.id AS production_batch_id,
+            production_batches.batch_code,
+            mine_sites.name AS mine_site,
+            commodities.symbol AS commodity_symbol,
+            commodities.name AS commodity_name,
+            production_batches.production_date,
+            production_batches.quantity,
+            production_batches.unit,
+            production_batches.grade,
+            production_batches.status
+        FROM production_batches
+        JOIN mine_sites
+            ON mine_sites.id = production_batches.mine_site_id
+        JOIN commodities
+            ON commodities.id = production_batches.commodity_id
+        ORDER BY production_batches.production_date DESC, mine_sites.name, commodities.symbol
+        """
+    )
+
+
+def get_production_batch_combinations() -> list[dict[str, object]]:
+    return fetch_all(
+        """
+        SELECT
+            mine_sites.name AS mine_site,
+            commodities.symbol AS commodity_symbol,
+            commodities.name AS commodity_name,
+            production_batches.unit,
+            COUNT(production_batches.id) AS batch_count,
+            ROUND(SUM(production_batches.quantity), 2) AS produced_quantity,
+            MIN(production_batches.production_date) AS first_production_date,
+            MAX(production_batches.production_date) AS latest_production_date
+        FROM production_batches
+        JOIN mine_sites
+            ON mine_sites.id = production_batches.mine_site_id
+        JOIN commodities
+            ON commodities.id = production_batches.commodity_id
+        GROUP BY
+            mine_sites.id,
+            commodities.id,
+            production_batches.unit
+        ORDER BY mine_sites.name, commodities.symbol
+        """
+    )
+
+
+def get_production_batch_form_options() -> dict[str, list[dict[str, object]]]:
+    return {
+        "mine_sites": fetch_all(
+            """
+            SELECT id, name, country
+            FROM mine_sites
+            WHERE status = 'active'
+            ORDER BY name
+            """
+        ),
+        "commodities": fetch_all(
+            """
+            SELECT id, symbol, name, unit
+            FROM commodities
+            ORDER BY symbol
+            """
+        ),
+    }
+
+
+def create_production_batch(
+    mine_site_id: int,
+    commodity_id: int,
+    batch_code: str,
+    production_date: str,
+    quantity: float,
+    unit: str,
+    grade: float | None,
+    status: str,
+) -> int:
+    return execute(
+        """
+        INSERT INTO production_batches (
+            mine_site_id,
+            commodity_id,
+            batch_code,
+            production_date,
+            quantity,
+            unit,
+            grade,
+            status
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            mine_site_id,
+            commodity_id,
+            batch_code,
+            production_date,
+            quantity,
+            unit,
+            grade,
+            status,
+        ),
+    )
+
+
+def delete_production_batch(batch_id: int) -> tuple[int, str | None]:
+    inventory_count = fetch_one(
+        """
+        SELECT COUNT(*) AS row_count
+        FROM inventory_lots
+        WHERE production_batch_id = ?
+        """,
+        (batch_id,),
+    )
+    if inventory_count and int(inventory_count["row_count"]) > 0:
+        return 0, "has inventory lots"
+    return delete_production_batch_unlinked(batch_id), None
+
+
+def delete_production_batch_unlinked(batch_id: int) -> int:
+    return execute_write(
+        """
+        DELETE FROM production_batches
+        WHERE id = ?
+        """,
+        (batch_id,),
+    )
+
+
 def get_production_batch(batch_id: int) -> dict[str, object] | None:
     return fetch_one(
         """
