@@ -166,7 +166,7 @@ def create_production_batch(
 ) -> int:
     return execute(
         """
-        INSERT INTO production_batches (
+        INSERT INTO production_batch (
             mine_site_id,
             commodity_id,
             batch_code,
