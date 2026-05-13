@@ -166,7 +166,7 @@ def create_production_batch(
 ) -> int:
     return execute(
         """
-        INSERT INTO production_batches (
+        INSERT INTO production_batch (
             mine_site_id,
             commodity_id,
             batch_code,
@@ -219,7 +219,7 @@ def get_production_batch(batch_id: int) -> dict[str, object] | None:
     return fetch_one(
         """
         SELECT id, batch_code, unit
-        FROM production_batch
+        FROM production_batches
         WHERE id = ?
         """,
         (batch_id,),
