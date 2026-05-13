@@ -219,7 +219,7 @@ def get_production_batch(batch_id: int) -> dict[str, object] | None:
     return fetch_one(
         """
         SELECT id, batch_code, unit
-        FROM production_batches
+        FROM production_batch
         WHERE id = ?
         """,
         (batch_id,),
