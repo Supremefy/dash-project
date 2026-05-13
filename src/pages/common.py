@@ -227,6 +227,7 @@ def with_row_ids(rows: list[dict[str, object]], columns: list[str]) -> list[dict
         item = dict(row)
         item["row_id"] = str(
             item.get("inventory_lot_id")
+            or item.get("production_batch_id")
             or item.get("contract_id")
             or item.get("allocation_id")
             or item.get("shipment_id")
